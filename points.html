@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voronoi</title>
+    <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+        svg.letters,
+        svg.points {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+        .letters path {
+            fill: none;
+            stroke: #000000;
+            stroke-width: 2px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            visibility: visible;
+            opacity: 100;
+        }
+        .points circle {
+            visibility: hidden;
+        }
+        .diagram {
+            visibility: hidden;
+        }
+    </style>
+</head>
+<body>
+    <svg viewBox="-50 -140 300 300" preserveAspectRatio="xMidYMid slice" class="letters">
+        <path d="M 00 00 L 05 10 L 10 20 L 15 10 L 20 00" class="V" />
+        <path d="M 30 00 L 30 20 L 50 20 L 50 00 L 30 00" class="O" />
+        <path d="M 60 20 L 60 00 L 80 00 L 80 10 L 60 10 L 80 20" class="R" />
+        <path d="M 90 00 L 90 20 L 110 20 L 110 00 L 90 00" class="O" />
+        <path d="M 120 20 L 120 00 L 140 20 L 140 00" class="N" />
+        <path d="M 150 00 L 150 20 L 170 20 L 170 00 L 150 00" class="O" />
+        <path d="M 180 00 L 200 00 M 190 00 L 190 20 M 180 20 L 200 20" class="I" />
+    </svg>
+
+    <svg viewBox="-50 -140 300 300" preserveAspectRatio="xMidYMid slice" class="points">
+        <circle cx="00" cy="00" r="2"/>
+        <circle cx="05" cy="10" r="2"/>
+        <circle cx="10" cy="20" r="2"/>
+        <circle cx="15" cy="10" r="2"/>
+        <circle cx="20" cy="00" r="2"/>
+        <circle cx="30" cy="00" r="2"/>
+        <circle cx="30" cy="20" r="2"/>
+        <circle cx="50" cy="20" r="2"/>
+        <circle cx="50" cy="00" r="2"/>
+        <circle cx="30" cy="00" r="2"/>
+        <circle cx="60" cy="20" r="2"/>
+        <circle cx="60" cy="00" r="2"/>
+        <circle cx="80" cy="00" r="2"/>
+        <circle cx="80" cy="10" r="2"/>
+        <circle cx="60" cy="10" r="2"/>
+        <circle cx="80" cy="20" r="2"/>
+        <circle cx="90" cy="00" r="2"/>
+        <circle cx="90" cy="20" r="2"/>
+        <circle cx="110" cy="20" r="2"/>
+        <circle cx="110" cy="00" r="2"/>
+        <circle cx="90" cy="00" r="2"/>
+        <circle cx="120" cy="20" r="2"/>
+        <circle cx="120" cy="00" r="2"/>
+        <circle cx="140" cy="20" r="2"/>
+        <circle cx="140" cy="00" r="2"/>
+        <circle cx="150" cy="00" r="2"/>
+        <circle cx="150" cy="20" r="2"/>
+        <circle cx="170" cy="20" r="2"/>
+        <circle cx="170" cy="00" r="2"/>
+        <circle cx="150" cy="00" r="2"/>
+        <circle cx="180" cy="00" r="2"/>
+        <circle cx="200" cy="00" r="2"/>
+        <circle cx="190" cy="00" r="2"/>
+        <circle cx="190" cy="20" r="2"/>
+        <circle cx="180" cy="20" r="2"/>
+        <circle cx="200" cy="20" r="2"/>
+    </svg>
+
+    <script type="module">
+        import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7.9.2/+esm"
+        
+        const unique = [];
+        const seen = new Set();
+        for (const c of document.querySelectorAll("svg.points circle")) {
+            const x = Number(c.getAttribute("cx"));
+            const y = Number(c.getAttribute("cy"));
+            const coord = x + ',' + y;
+            if (!seen.has(coord)) {
+                seen.add(coord);
+                unique.push([x, y]);
+            }
+        }
+        const delaunay = new d3.Delaunay(Float64Array.from(unique.flat()))
+        const voronoi = delaunay.voronoi([-1000, -1000, 1000, 1000])
+
+        d3.select("svg.points")
+            .append("path")
+            .attr("class", "diagram")
+            .attr('d', voronoi.render())
+            .attr("fill", "none")
+            .attr("stroke", "black")
+            .attr("stroke-width", 0.5)
+
+            let click = 0;
+            d3.select("body").on("click", () => {   // cycle through visibilities on click
+                click++;
+                if (click % 4 === 0) {      // only letters
+                    d3.selectAll(".letters path").style("visibility", "visible");
+                    d3.selectAll(".points circle").style("visibility", "hidden");
+                    d3.selectAll(".diagram").style("visibility", "hidden");
+                }
+                else if (click % 4 === 1) { // letters and vertices
+                    d3.selectAll(".letters path").style("visibility", "visible");
+                    d3.selectAll(".points circle").style("visibility", "visible");
+                    d3.selectAll(".diagram").style("visibility", "hidden");
+                }
+                else if (click % 4 === 2) { // only vertices
+                    d3.selectAll(".letters path").style("visibility", "hidden");
+                    d3.selectAll(".points circle").style("visibility", "visible");
+                    d3.selectAll(".diagram").style("visibility", "hidden");
+                }
+                else {                      // vertices and voronoi diagram
+                    d3.selectAll(".letters path").style("visibility", "hidden");
+                    d3.selectAll(".points circle").style("visibility", "visible");
+                    d3.selectAll(".diagram").style("visibility", "visible");
+                }
+            })
+    </script>
+
+</body>
+</html>
